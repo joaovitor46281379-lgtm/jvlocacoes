@@ -857,6 +857,23 @@ class ApiClient {
     }
   }
 
+  /**
+   * Pedidos ativos (pendentes, aguardando entrega ou retirada) que ocupam algum dia
+   * entre dataInicio e dataFim. Usado para calcular o que sobra no estoque num período
+   * (ex.: fim de semana), considerando kits e itens avulsos.
+   */
+  async getPedidosAtivosNoPeriodo(dataInicio: Date, dataFim: Date): Promise<ApiResponse<any[]>> {
+    const response = await supabase
+      .from('pedidos')
+      .select('id, nome_solicitante, data_inicio, data_fim, quantidade, mesas_avulsas, cadeiras_avulsas, status')
+      .in('status', ['PENDENTE', 'AGUARDANDO_ENTREGA', 'AGUARDANDO_RETIRADA'])
+      .lte('data_inicio', dataFim.toISOString())
+      .gte('data_fim', dataInicio.toISOString())
+      .order('data_inicio', { ascending: true })
+
+    return this.handleResponse(response)
+  }
+
   // ============================================
   // CONFIGURAÇÕES
   // ============================================
@@ -1392,9 +1409,21 @@ class ApiClient {
     if (error) return { success: false, error: `Erro ao buscar clientes: ${error.message}` }
 
     const lista = perfis || []
-    const existente =
-      lista.find((p: any) => telefonesIguais(p.whatsapp, data.whatsapp)) ||
-      (data.userId ? lista.find((p: any) => p.user_id === data.userId) : undefined)
+    const semTelefone = !data.whatsapp || data.whatsapp.replace(/\D/g, '') === ''
+    const nomeNormalizado = (nome: string | null | undefined) =>
+      (nome || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().replace(/\s+/g, ' ').toLowerCase()
+
+    // Sem telefone: reaproveita o cadastro de mesmo nome que também não tem telefone,
+    // para não duplicar o cliente a cada pedido.
+    const porUserId = data.userId ? lista.find((p: any) => p.user_id === data.userId) : undefined
+    const existente = semTelefone
+      ? porUserId ||
+        lista.find(
+          (p: any) =>
+            (p.whatsapp || '').replace(/\D/g, '') === '' &&
+            nomeNormalizado(p.nome) === nomeNormalizado(data.nome)
+        )
+      : lista.find((p: any) => telefonesIguais(p.whatsapp, data.whatsapp)) || porUserId
 
     if (existente) {
       return { success: true, data: { cliente: existente, criado: false } }
@@ -1408,7 +1437,7 @@ class ApiClient {
         id,
         user_id: data.userId || `manual_${id}`,
         nome: data.nome,
-        whatsapp: data.whatsapp,
+        whatsapp: semTelefone ? '' : data.whatsapp,
         created_at: now,
         updated_at: now,
       })
