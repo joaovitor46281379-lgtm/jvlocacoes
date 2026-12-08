@@ -87,6 +87,15 @@ const pagamentoLabels: Record<string, string> = {
   EXPIRADO: 'Expirado',
 }
 
+// Os pedidos chegam do banco em snake_case; aceita os dois formatos por segurança.
+function mesasAvulsasDe(pedido: any): number {
+  return Number(pedido.mesas_avulsas ?? pedido.mesasAvulsas ?? 0) || 0
+}
+
+function cadeirasAvulsasDe(pedido: any): number {
+  return Number(pedido.cadeiras_avulsas ?? pedido.cadeirasAvulsas ?? 0) || 0
+}
+
 function limparEndereco(endereco: string): string {
   let s = endereco
   s = s.replace(/\([^)]*\)/g, '')
@@ -309,6 +318,13 @@ export function EntregasPage() {
   const pedidosEntregaSemana = pedidos.filter((p) => p.status === 'AGUARDANDO_ENTREGA')
   const headerColor = isEntrega ? 'blue' : 'purple'
 
+  // Valor total da semana (todos os pedidos listados) e quanto disso já foi pago
+  const totalSemana = pedidos.reduce((soma, p) => soma + (Number(p.total) || 0), 0)
+  const totalPago = pedidos
+    .filter((p: any) => p.pagamentos?.[0]?.status === 'PAGO')
+    .reduce((soma, p) => soma + (Number(p.total) || 0), 0)
+  const totalAReceber = totalSemana - totalPago
+
   const colorMap = {
     blue: {
       border: 'border-blue-200',
@@ -424,7 +440,20 @@ export function EntregasPage() {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 flex-shrink-0">
+              <div className="flex items-center gap-3 flex-shrink-0">
+                {isEntrega && (
+                  <div className="text-right">
+                    <div className="text-[10px] sm:text-xs uppercase tracking-wide text-blue-600 font-medium">Total da semana</div>
+                    <div className="text-lg sm:text-xl font-bold text-blue-900 leading-tight">{formatarValor(totalSemana)}</div>
+                    {totalPago > 0 && (
+                      <div className="text-[11px] sm:text-xs text-slate-600">
+                        <span className="block sm:inline text-emerald-700">{formatarValor(totalPago)} pago</span>
+                        <span className="hidden sm:inline">{' · '}</span>
+                        <span className="block sm:inline text-orange-700 font-medium">{formatarValor(totalAReceber)} a receber</span>
+                      </div>
+                    )}
+                  </div>
+                )}
                 {collapsed ? (
                   <ChevronDown className={`h-5 w-5 ${c.chevron}`} />
                 ) : (
@@ -521,6 +550,16 @@ export function EntregasPage() {
                       <div className="text-right flex-shrink-0">
                         <div className="font-bold text-sm">{formatarValor(pedido.total)}</div>
                         <div className="text-xs text-slate-500">{pedido.quantidade} kit{pedido.quantidade !== 1 ? 's' : ''}</div>
+                        {mesasAvulsasDe(pedido) > 0 && (
+                          <div className="text-xs text-blue-700 font-medium">
+                            + {mesasAvulsasDe(pedido)} mesa{mesasAvulsasDe(pedido) !== 1 ? 's' : ''} avulsa{mesasAvulsasDe(pedido) !== 1 ? 's' : ''}
+                          </div>
+                        )}
+                        {cadeirasAvulsasDe(pedido) > 0 && (
+                          <div className="text-xs text-purple-700 font-medium">
+                            + {cadeirasAvulsasDe(pedido)} cadeira{cadeirasAvulsasDe(pedido) !== 1 ? 's' : ''} avulsa{cadeirasAvulsasDe(pedido) !== 1 ? 's' : ''}
+                          </div>
+                        )}
                       </div>
                     </div>
 

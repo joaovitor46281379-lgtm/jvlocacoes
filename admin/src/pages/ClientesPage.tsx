@@ -54,7 +54,7 @@ export function ClientesPage() {
 
   const handleEditar = (cliente: any) => {
     setEditId(cliente.id)
-    setForm({ nome: cliente.nome, whatsapp: cliente.whatsapp, cpf: cliente.cpf || '' })
+    setForm({ nome: cliente.nome, whatsapp: cliente.whatsapp || '', cpf: cliente.cpf || '' })
     setErro('')
     setIsFormOpen(true)
   }
@@ -69,7 +69,6 @@ export function ClientesPage() {
   const handleSalvar = async () => {
     setErro('')
     if (!form.nome.trim()) { setErro('Nome é obrigatório.'); return }
-    if (!form.whatsapp.trim()) { setErro('WhatsApp é obrigatório.'); return }
 
     try {
       if (editId) {
@@ -148,7 +147,7 @@ export function ClientesPage() {
                 {clientesFiltrados.map((cliente: any) => (
                   <tr key={cliente.id} className="border-t hover:bg-slate-50">
                     <td className="p-3 font-medium">{cliente.nome}</td>
-                    <td className="p-3 text-slate-600">{cliente.whatsapp}</td>
+                    <td className="p-3 text-slate-600">{cliente.whatsapp || <span className="text-slate-300">Sem telefone</span>}</td>
                     <td className="p-3 text-slate-600">{cliente.cpf || <span className="text-slate-300">—</span>}</td>
                     <td className="p-3">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
@@ -182,7 +181,7 @@ export function ClientesPage() {
                 <div className="flex items-start justify-between mb-2">
                   <div>
                     <h3 className="font-semibold">{cliente.nome}</h3>
-                    <p className="text-sm text-slate-500">{cliente.whatsapp}</p>
+                    <p className="text-sm text-slate-500">{cliente.whatsapp || 'Sem telefone'}</p>
                     {cliente.cpf && <p className="text-sm text-slate-500">CPF: {cliente.cpf}</p>}
                   </div>
                   <span className="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded-full">
@@ -229,7 +228,7 @@ export function ClientesPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1">WhatsApp <span className="text-red-500">*</span></label>
+              <label className="block text-sm font-medium mb-1">WhatsApp <span className="text-slate-400 font-normal">(opcional)</span></label>
               <input
                 type="text"
                 value={form.whatsapp}

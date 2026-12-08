@@ -171,7 +171,7 @@ export function HistoricoPage() {
                     </td>
                     <td className="p-4">
                       <div className="font-medium text-sm">{pedido.nome_solicitante}</div>
-                      <div className="text-xs text-slate-500">{pedido.whatsapp}</div>
+                      <div className="text-xs text-slate-500">{pedido.whatsapp || 'Sem telefone'}</div>
                     </td>
                     <td className="p-4 text-sm text-slate-600">
                       {formatarData(new Date(pedido.data_inicio))} — {formatarData(new Date(pedido.data_fim))}

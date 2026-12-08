@@ -93,6 +93,7 @@ export function PedidosPage() {
   const [selectedUserId, setSelectedUserId] = useState('')
   const [nomeSolicitante, setNomeSolicitante] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
+  const [semTelefone, setSemTelefone] = useState(false)
   const [endereco, setEndereco] = useState('')
   const [vilaId, setVilaId] = useState('')
   const [quantidade, setQuantidade] = useState('3')
@@ -233,7 +234,7 @@ export function PedidosPage() {
   }, [clienteEncontrado?.id, ultimoPedidoCliente, vilasArray.length])
 
   const resetForm = () => {
-    setSelectedUserId(''); setNomeSolicitante(''); setWhatsapp(''); setEndereco('')
+    setSelectedUserId(''); setNomeSolicitante(''); setWhatsapp(''); setSemTelefone(false); setEndereco('')
     setVilaId(''); setQuantidade(String(minKits))
     setMesasAvulsasForm('0'); setCadeirasAvulsasForm('0')
     setDataInicio(''); setDataFim('')
@@ -244,10 +245,11 @@ export function PedidosPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!nomeSolicitante || !whatsapp || !endereco || !vilaId || !dataInicio || !dataFim) {
+    if (!nomeSolicitante || (!semTelefone && !whatsapp) || !endereco || !vilaId || !dataInicio || !dataFim) {
       alert('Preencha todos os campos obrigatórios')
       return
     }
+    const whatsappPedido = semTelefone ? '' : whatsapp
     if (!kitFixo) {
       alert('Nenhum kit cadastrado no sistema. Adicione um kit antes de criar pedidos.')
       return
@@ -265,7 +267,7 @@ export function PedidosPage() {
       try {
         const resultado = await garantirCliente.mutateAsync({
           nome: nomeSolicitante,
-          whatsapp,
+          whatsapp: whatsappPedido,
           userId: selectedUserId || undefined,
         })
         clienteCriado = resultado.criado
@@ -277,7 +279,7 @@ export function PedidosPage() {
       }
 
       await confirmarPedido.mutateAsync({
-        nomeSolicitante, whatsapp, endereco, vilaId, kitId: kitFixo.id,
+        nomeSolicitante, whatsapp: whatsappPedido, endereco, vilaId, kitId: kitFixo.id,
         quantidade: quantidadeNum,
         mesasAvulsas: mesasAvulsasNum,
         cadeirasAvulsas: cadeirasAvulsasNum,
@@ -617,7 +619,7 @@ export function PedidosPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4 text-sm">
                     <div>
                       <span className="text-slate-500">WhatsApp:</span>
-                      <div className="font-medium">{pedido.whatsapp}</div>
+                      <div className="font-medium">{pedido.whatsapp || <span className="text-slate-400 font-normal">Sem telefone</span>}</div>
                     </div>
                     <div>
                       <span className="text-slate-500">Endereço:</span>
@@ -723,17 +725,19 @@ export function PedidosPage() {
                       <Pencil className="h-4 w-4 mr-1" />
                       Editar
                     </Button>
-                    <Button
-                      size="sm"
-                      className="bg-green-600 hover:bg-green-700"
-                      onClick={() => {
-                        const message = `Olá ${pedido.nome_solicitante}! Tudo bem? Aqui é da JV Locações. Sobre seu pedido #${pedido.id.substring(0, 8)}...`
-                        const phone = pedido.whatsapp.replace(/\D/g, '')
-                        window.open(`https://wa.me/55${phone}?text=${encodeURIComponent(message)}`, '_blank')
-                      }}
-                    >
-                      Enviar WhatsApp
-                    </Button>
+                    {pedido.whatsapp && (
+                      <Button
+                        size="sm"
+                        className="bg-green-600 hover:bg-green-700"
+                        onClick={() => {
+                          const message = `Olá ${pedido.nome_solicitante}! Tudo bem? Aqui é da JV Locações. Sobre seu pedido #${pedido.id.substring(0, 8)}...`
+                          const phone = pedido.whatsapp.replace(/\D/g, '')
+                          window.open(`https://wa.me/55${phone}?text=${encodeURIComponent(message)}`, '_blank')
+                        }}
+                      >
+                        Enviar WhatsApp
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="destructive"
@@ -805,7 +809,7 @@ export function PedidosPage() {
                   const usuario = perfisArray.find((p: any) => p.id === v)
                   if (usuario) {
                     setNomeSolicitante(usuario.nome || usuario.nome_fallback || '')
-                    if (usuario.whatsapp) setWhatsapp(usuario.whatsapp)
+                    if (usuario.whatsapp) { setWhatsapp(usuario.whatsapp); setSemTelefone(false) }
                   }
                 }}
               >
@@ -829,9 +833,33 @@ export function PedidosPage() {
                 <Input value={nomeSolicitante} onChange={(e) => setNomeSolicitante(e.target.value)} placeholder="Nome completo" required />
               </div>
               <div>
-                <Label>WhatsApp *</Label>
-                <Input value={whatsapp} onChange={(e) => setWhatsapp(formatWhatsApp(e.target.value))} placeholder="(41) 99999-9999" required />
-                {clienteEncontrado ? (
+                <div className="flex items-center justify-between gap-2">
+                  <Label>WhatsApp {semTelefone ? '' : '*'}</Label>
+                  <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      className="h-3.5 w-3.5 accent-slate-700"
+                      checked={semTelefone}
+                      onChange={(e) => {
+                        setSemTelefone(e.target.checked)
+                        if (e.target.checked) setWhatsapp('')
+                      }}
+                    />
+                    Cliente sem telefone
+                  </label>
+                </div>
+                <Input
+                  value={semTelefone ? '' : whatsapp}
+                  onChange={(e) => setWhatsapp(formatWhatsApp(e.target.value))}
+                  placeholder={semTelefone ? 'Sem telefone' : '(41) 99999-9999'}
+                  disabled={semTelefone}
+                  required={!semTelefone}
+                />
+                {semTelefone ? (
+                  <p className="text-xs text-slate-500 mt-1">
+                    O pedido será salvo sem telefone. Dá para incluir depois em Editar.
+                  </p>
+                ) : clienteEncontrado ? (
                   <p className="text-xs text-green-700 mt-1">
                     ✓ Cliente cadastrado: <strong>{clienteEncontrado.nome}</strong>
                   </p>
@@ -999,7 +1027,7 @@ export function PedidosPage() {
               </div>
               <div>
                 <Label>WhatsApp</Label>
-                <Input value={editWhatsapp} onChange={(e) => setEditWhatsapp(formatWhatsApp(e.target.value))} required />
+                <Input value={editWhatsapp} onChange={(e) => setEditWhatsapp(formatWhatsApp(e.target.value))} placeholder="Sem telefone (opcional)" />
               </div>
             </div>
 

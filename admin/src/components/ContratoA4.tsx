@@ -72,7 +72,7 @@ export function ContratoA4({ pedido, perdas, cpfLocatario, tipoDocLocatario = 'C
       {/* Locatário */}
       <h3>II — Dados do Locatário</h3>
       <div className="linha"><strong>Nome:</strong> {pedido.nomeSolicitante}</div>
-      <div className="linha"><strong>WhatsApp:</strong> {pedido.whatsapp}</div>
+      <div className="linha"><strong>WhatsApp:</strong> {pedido.whatsapp || 'Não informado'}</div>
       <div className="linha"><strong>Endereço de Entrega:</strong> {pedido.endereco}</div>
       {cpfLocatario && <div className="linha"><strong>{tipoDocLocatario}:</strong> {cpfLocatario}</div>}
 

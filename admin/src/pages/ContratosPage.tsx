@@ -69,7 +69,7 @@ Data do Pedido: ${formatarData(new Date(selectedPedido.created_at))}
 
 LOCATÁRIO
 Nome: ${selectedPedido.nome_solicitante}
-WhatsApp: ${selectedPedido.whatsapp}
+WhatsApp: ${selectedPedido.whatsapp || 'Não informado'}
 Endereço: ${selectedPedido.endereco}
 ${cpfLocatario ? `${tipoDocLocatario}: ${cpfLocatario}` : ''}
 
@@ -262,7 +262,7 @@ Documento gerado em: ${formatarData(new Date())}
             </div>
             <div>
               <span className="text-slate-500">WhatsApp:</span>
-              <div className="font-medium">{selectedPedido.whatsapp}</div>
+              <div className="font-medium">{selectedPedido.whatsapp || 'Sem telefone'}</div>
             </div>
             <div>
               <span className="text-slate-500">Período:</span>

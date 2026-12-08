@@ -71,7 +71,7 @@ export function ContratoTermico({ pedido, perdas, cpfLocatario, tipoDocLocatario
       <div className="linha negrito">LOCATÁRIO</div>
       <div className="linha">{pedido.nomeSolicitante}</div>
       {cpfLocatario && <div className="linha">{tipoDocLocatario}: {cpfLocatario}</div>}
-      <div className="linha">Tel: {pedido.whatsapp}</div>
+      <div className="linha">Tel: {pedido.whatsapp || 'Não informado'}</div>
       <div className="linha" style={{ fontSize: '8pt' }}>{pedido.endereco}</div>
 
       <div className="sep" />

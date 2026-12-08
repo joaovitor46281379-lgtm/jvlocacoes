@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatarData } from '@shared/lib/validations'
+import { DisponibilidadeFimDeSemana } from '@/components/DisponibilidadeFimDeSemana'
 
 export function InventarioPage() {
   const { data: inventario, isLoading } = useInventario()
@@ -176,6 +177,9 @@ export function InventarioPage() {
           </div>
         </div>
       </section>
+
+      {/* ── Disponível no Fim de Semana ── */}
+      <DisponibilidadeFimDeSemana totalMesas={totalMesas} totalCadeiras={totalCadeiras} />
 
       {/* ── Próximos Pedidos ── */}
       {proximosPedidos.length > 0 && (
